@@ -1,17 +1,20 @@
 name: E2E (Playwright)
 
 # 让「可进 CI」的声明落地：本套件直连线上公开 playbook 页做只读数据正确性巡检。
-# - push / PR / 手动触发：跑 @smoke + @ui（快、稳，证明 CI 接线正确，全绿）
-#   （手动触发时勾选 run_data_patrol 可改跑 @data 巡逻，用于随时复核生产数据）
-# - 每日定时：跑 @data 生产环境数据巡逻（数据对时效敏感）。已知 $0.0 缺陷哨兵
-#   用例允许失败（scripts/check-patrol.mjs 放行并留证据），任何其他用例失败
-#   仍然置红 —— 哨兵转绿即代表上游缺陷已修复。
+# - 手动触发：跑 @smoke + @ui（快、稳，证明 CI 接线正确，全绿）
+#   （勾选 run_data_patrol 可改跑 @data 巡逻，用于随时复核生产数据）
+# - 每日定时（2026-12-06 起已暂停，见下方 on: 注释）：跑 @data 生产环境数据巡逻
+#   （数据对时效敏感）。已知 $0.0 缺陷哨兵用例允许失败（scripts/check-patrol.mjs
+#   放行并留证据），任何其他用例失败仍然置红 —— 哨兵转绿即代表上游缺陷已修复。
+# 2026-12-06 暂停自动触发（用户决定）：
+# 2026-12-04 起 alva.ai 把该 playbook 页对匿名访客重定向到营销首页，7 个 spec 的
+# beforeAll 全部中断、62 个用例一个都没执行；@ui 也会在 30s 超时 ×3 重试里耗尽
+# 30 分钟 job 预算。匿名巡检在这套页面上已不可行，先停掉 push / PR / 每日定时，
+# 只保留手动触发用于将来复核。
+#
+# 恢复方式：页面重新公开可读，或配上登录态（PLAYBOOK_STORAGE_STATE → use.storageState）
+# 之后，把下列 push / pull_request / schedule 三个触发块加回来。
 on:
-  push:
-    branches: [main, master]
-  pull_request:
-  schedule:
-    - cron: '17 2 * * *'
   workflow_dispatch:
     inputs:
       run_data_patrol:
