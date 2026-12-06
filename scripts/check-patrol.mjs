@@ -70,6 +70,16 @@ if (specs.length === 0) {
   process.exit(1);
 }
 
+// 「did not run」不能算通过：2026-12-04 起上游把 playbook 页对匿名访客重定向到首页，
+// 7 个 spec 的 beforeAll 全部失败、62 个用例一个都没执行——报告里只有 7 条失败，
+// 其余是 skipped。若只按「失败是否已登记」判定，这种整组中断会被误判成全绿。
+const skipped = Number(report.stats?.skipped ?? 0);
+if (skipped > 0) {
+  console.error(`❌ 有 ${skipped} 个用例没有执行（常见于 beforeAll 失败导致整组中断，`);
+  console.error('   例如页面被重定向到登录页/上游下线）—— 巡检不允许静默空跑。');
+  process.exit(1);
+}
+
 const failures = [];
 for (const { spec, title } of specs) {
   for (const test of spec.tests ?? []) {

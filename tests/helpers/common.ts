@@ -23,6 +23,18 @@ export type { DashboardData };
 /** 导航到 playbook 页面并等待外壳就绪（标题可见） */
 export async function gotoPlaybook(page: Page): Promise<void> {
   await page.goto(PLAYBOOK_PATH, { waitUntil: 'domcontentloaded' });
+  // 先断言没被重定向走：2026-12-04 起匿名访客访问该 playbook 会被踢回营销首页，
+  // 而页面 <title> 仍是 AMD Deep-Dive，直接等标题只会得到「元素不可见」这种
+  // 误导性错误（7 个 spec 的 beforeAll 全挂）。把真实原因报出来——这是访问/上游
+  // 问题，不是数据回归。
+  const expected = PLAYBOOK_PATH.split('?')[0].replace(/\/$/, '');
+  const landed = new URL(page.url()).pathname.replace(/\/$/, '');
+  if (landed !== expected) {
+    throw new Error(
+      `playbook 页面被重定向：期望 ${expected}，实际停在 ${page.url()}。\n` +
+        '通常是该页面已要求登录、或公开分享已下线；不是数据回归。',
+    );
+  }
   await expect(page.getByText(PAGE_TITLE).first()).toBeVisible();
 }
 
